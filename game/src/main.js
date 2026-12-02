@@ -40,7 +40,7 @@ const game = {
   messageTimer: 0,
 };
 
-const player = { x: W / 2, y: H - 78, r: 24, speed: 430, cooldown: 0, invuln: 0 };
+const player = { x: W / 2, y: H - 78, r: 24, speed: 430, cooldown: 0, invuln: 0, dash: 0, dashCd: 0 };
 let bullets = [];
 let enemies = [];
 let particles = [];
@@ -167,12 +167,22 @@ function update(dt) {
 
   const left = keys.has('arrowleft') || keys.has('a');
   const right = keys.has('arrowright') || keys.has('d');
-  if (left) player.x -= player.speed * dt;
-  if (right) player.x += player.speed * dt;
-  if (!left && !right) player.x += (pointerX - player.x) * Math.min(1, dt * 10);
+  player.dashCd -= dt;
+  if ((keys.has('shift') || keys.has('shiftleft') || keys.has('shiftright')) && player.dashCd <= 0 && (left || right || Math.abs(pointerX - player.x) > 24)) {
+    player.dash = 0.18;
+    player.dashCd = 1.15;
+    player.invuln = Math.max(player.invuln, 0.22);
+    burst(player.x, player.y + 8, '#8ff7ff', 10, 130);
+    beep(760, 0.06, 'sine', 0.03);
+  }
+  const moveSpeed = player.speed * (player.dash > 0 ? 2.35 : 1);
+  if (left) player.x -= moveSpeed * dt;
+  if (right) player.x += moveSpeed * dt;
+  if (!left && !right) player.x += (pointerX - player.x) * Math.min(1, dt * (player.dash > 0 ? 18 : 10));
   player.x = Math.max(34, Math.min(W - 34, player.x));
   player.cooldown -= dt;
   player.invuln -= dt;
+  player.dash -= dt;
   if (pointerDown || keys.has(' ')) shoot();
 
   if (game.spawnLeft > 0) {
@@ -397,7 +407,7 @@ function drawParticles() {
 }
 
 function drawTitle() {
-  drawOverlay('NEON REEF DEFENDER', 'Move with mouse or arrows. Shoot with click or Space.');
+  drawOverlay('NEON REEF DEFENDER', 'Move with mouse or arrows. Shoot with click or Space. Shift dashes.');
   drawCenterText('Press Enter or click to start', 438, 24, '#b8f3ff');
 }
 
